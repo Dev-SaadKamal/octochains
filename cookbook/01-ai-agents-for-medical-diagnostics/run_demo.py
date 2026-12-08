@@ -43,7 +43,7 @@ def openai_llm_callable(prompt: str) -> str:
     Octochains doesn't force you into a specific LLM wrapper. You define how 
     the text is generated, and the framework handles the orchestration.
     """
-    llm = ChatOpenAI(temperature=0, model="gpt-4o")
+    llm = ChatOpenAI(temperature=0, model=os.getenv("OPENAI_MODEL", "gpt-4o"), base_url=os.getenv("OPENAI_API_BASE"))
     return llm.invoke(prompt).content
 
 

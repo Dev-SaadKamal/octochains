@@ -373,3 +373,59 @@ Octochains is **Fair-Code**, distributed under the **Business Source License 1.1
 Octochains is currently in `Beta`. We are iterating on the orchestration engine API. Breaking changes may occur in minor releases until `v1.0.0`.
 
 <img referrerpolicy="no-referrer-when-downgrade" src="https://static.scarf.sh/a.png?x-pxid=e5ca0204-186e-4871-b23b-249181c25fd2" />
+
+
+---
+
+## Medical Diagnostics App — Architecture Preview
+
+### High-level design (HLD)
+
+```mermaid
+flowchart LR
+    B[Browser] -->|NDJSON| API["FastAPI :8000 (/analyze, /chat)"]
+    API --> C[Cardiologist]
+    API --> P[Psychologist]
+    API --> Pu[Pulmonologist]
+    API --> N[Neurologist]
+    API --> Store[(session_store)]
+    API -.-> Log[EU AI Act Trace Log]
+    C --> LLM["LLM: Groq / OpenAI"]
+    P --> LLM
+    Pu --> LLM
+    N --> LLM
+    C & P & Pu & N --> Agg[Multidisciplinary Team]
+    Agg --> LLM
+```
+
+Execution flow:
+
+```mermaid
+flowchart LR
+    Req["Upload .txt Report"] --> Map["4 Parallel Agents"]
+    Map -->|"stream agent_done"| Agg["Synthesize Consensus"]
+    Agg -->|"save session_id"| Done["Diagnosis + Chat & Log"]
+```
+
+### Low-level design (LLD)
+
+```mermaid
+flowchart LR
+    UI["app.js (Dropzone & Chat)"] -->|"POST /analyze"| Ep1["analyze_report()"]
+    Ep1 -->|"run_in_executor"| Th["Thread Pool (4 Agents)"]
+    Th -->|"as_completed"| ND["NDJSON Stream"]
+    Ep1 --> Agg["MultidisciplinaryTeam.execute()"]
+    Agg --> Store[("session_store[id]")]
+    UI -->|"POST /chat"| Ep2["chat_with_team()"]
+    Ep2 --> Store
+    UI -->|"GET /download_log/{id}"| Ep3["download_log()"]
+    Ep3 --> Store
+```
+
+### Project Documentation
+- [Technical Requirement Document](cookbook/01-ai-agents-for-medical-diagnostics/docs/01-technical-requirement-document.md)
+- [Product Requirements](cookbook/01-ai-agents-for-medical-diagnostics/docs/02-product-requirements.md)
+- [UI/UX Brief](cookbook/01-ai-agents-for-medical-diagnostics/docs/03-ui-ux-brief.md)
+- [Backend Schema](cookbook/01-ai-agents-for-medical-diagnostics/docs/04-backend-schema.md)
+- [High-Level Design](cookbook/01-ai-agents-for-medical-diagnostics/docs/05-high-level-design.md)
+- [Low-Level Design](cookbook/01-ai-agents-for-medical-diagnostics/docs/06-low-level-design.md)

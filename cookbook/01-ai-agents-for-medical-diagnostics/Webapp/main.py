@@ -18,6 +18,8 @@ import prompts
 
 load_dotenv()
 os.environ["OPENAI_API_KEY"] = os.getenv("OPENAI_API_KEY", "your-key-here")
+DEFAULT_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
+DEFAULT_BASE_URL = os.getenv("OPENAI_API_BASE")
 
 app = FastAPI()
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -26,37 +28,37 @@ session_store = {}
 
 # --- AGENTS ---
 class Cardiologist(Agent):
-    def __init__(self, model="gpt-4o"):
+    def __init__(self, model=None):
         super().__init__(role="Cardiologist", goal="Identify arrhythmias or structural heart issues." , input_description="Medical Report")
-        self.llm = ChatOpenAI(temperature=0, model=model)
+        self.llm = ChatOpenAI(temperature=0, model=model or DEFAULT_MODEL, base_url=DEFAULT_BASE_URL)
     def execute(self, medical_report: str) -> str:
         return self.llm.invoke(prompts.CARDIOLOGIST_PROMPT.format(medical_report=medical_report)).content
 
 class Psychologist(Agent):
-    def __init__(self, model="gpt-4o"):
+    def __init__(self, model=None):
         super().__init__(role="Psychologist", goal="Identify mental health issues.", input_description="Medical Report")
-        self.llm = ChatOpenAI(temperature=0, model=model)
+        self.llm = ChatOpenAI(temperature=0, model=model or DEFAULT_MODEL, base_url=DEFAULT_BASE_URL)
     def execute(self, medical_report: str) -> str:
         return self.llm.invoke(prompts.PSYCHOLOGIST_PROMPT.format(medical_report=medical_report)).content
 
 class Pulmonologist(Agent):
-    def __init__(self, model="gpt-4o"):
+    def __init__(self, model=None):
         super().__init__(role="Pulmonologist", goal="Identify respiratory issues.", input_description="Medical Report")
-        self.llm = ChatOpenAI(temperature=0, model=model)
+        self.llm = ChatOpenAI(temperature=0, model=model or DEFAULT_MODEL, base_url=DEFAULT_BASE_URL)
     def execute(self, medical_report: str) -> str:
         return self.llm.invoke(prompts.PULMONOLOGIST_PROMPT.format(medical_report=medical_report)).content
 
 class Neurologist(Agent):
-    def __init__(self, model="gpt-4o"):
+    def __init__(self, model=None):
         super().__init__(role="Neurologist", goal="Identify neurological issues.", input_description="Medical Report")
-        self.llm = ChatOpenAI(temperature=0, model=model)
+        self.llm = ChatOpenAI(temperature=0, model=model or DEFAULT_MODEL, base_url=DEFAULT_BASE_URL)
     def execute(self, medical_report: str) -> str:
         return self.llm.invoke(prompts.NEUROLOGIST_PROMPT.format(medical_report=medical_report)).content
 
 class MultidisciplinaryTeam(Aggregator):
-    def __init__(self, model="gpt-4o"):
+    def __init__(self, model=None):
         super().__init__(role="MultidisciplinaryTeam", goal="Synthesize reports.")
-        self.llm = ChatOpenAI(temperature=0, model=model)
+        self.llm = ChatOpenAI(temperature=0, model=model or DEFAULT_MODEL, base_url=DEFAULT_BASE_URL)
         
     def execute(self, agent_reports: dict) -> str:
         prompt = prompts.AGGREGATOR_PROMPT.format(
@@ -155,5 +157,5 @@ async def chat_with_team(session_id: str = Form(...), message: str = Form(...)):
     if not context: return JSONResponse({"error": "Session not found"}, status_code=404)
     
     prompt = prompts.CHAT_PROMPT.format(traces=context['traces'], consensus=context['consensus'], message=message)
-    response = ChatOpenAI(temperature=0.3, model="gpt-4o").invoke(prompt)
+    response = ChatOpenAI(temperature=0.3, model=DEFAULT_MODEL, base_url=DEFAULT_BASE_URL).invoke(prompt)
     return {"reply": response.content}
